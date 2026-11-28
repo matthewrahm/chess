@@ -56,7 +56,8 @@ abstract class GameSocketFixture {
                     .timeout(Duration.ofSeconds(3)).header("authorization", token)
                     .header("Content-Type", "application/json")
                     .PUT(HttpRequest.BodyPublishers.ofString(json)).build();
-            assertEquals(200, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
+            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, response.statusCode(), response.body());
         }
     }
 

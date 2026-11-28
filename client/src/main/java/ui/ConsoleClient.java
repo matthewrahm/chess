@@ -1,6 +1,6 @@
 package ui;
 
-import chess.ChessBoard;
+import client.gameplay.GameplaySession;
 import chess.ChessGame.TeamColor;
 import client.ServerException;
 import client.SessionExpiredException;
@@ -18,7 +18,7 @@ public class ConsoleClient {
     private final ConsoleInput input;
     private final PrintStream output;
     private AuthData session;
-    private TeamColor boardPerspective;
+    private GameplayView gameView;
     private boolean running = true;
 
     public ConsoleClient(ServerFacade server, ConsoleInput input, PrintStream output) {
@@ -30,6 +30,15 @@ public class ConsoleClient {
     public void run() {
         output.println("Welcome to Chess!");
         help();
+        try {
+            runCommands();
+        } finally {
+            closeGame();
+        }
+        output.println("Goodbye!");
+    }
+
+    private void runCommands() {
         while (running) {
             String command = read(prompt(), false);
             if (command == null) {
@@ -41,23 +50,22 @@ public class ConsoleClient {
                 output.println(exception.getMessage());
                 if (exception instanceof SessionExpiredException) {
                     session = null;
-                    boardPerspective = null;
+                    closeGame();
                     help();
                 }
             }
         }
-        output.println("Goodbye!");
     }
 
     private String prompt() {
-        if (boardPerspective != null) {
-            return "[BOARD] >>> ";
+        if (gameView != null) {
+            return gameView.prompt();
         }
         return session == null ? "[SIGNED OUT] >>> " : "[SIGNED IN] >>> ";
     }
 
     private void execute(String command) throws ServerException {
-        if (boardPerspective != null) {
+        if (gameView != null) {
             executeBoard(command);
             return;
         }
@@ -77,9 +85,10 @@ public class ConsoleClient {
     }
 
     private void help() {
-        if (boardPerspective != null) {
+        if (gameView != null) {
             output.println("help     Show available commands");
-            output.println("redraw   Draw the initial board again");
+            output.println("redraw   Draw the current board again");
+            output.println("reconnect Reload this game after a connection loss");
             output.println("back     Return to the lobby (keeps your seat)");
             output.println("logout   Sign out of your account");
         } else if (session == null) {
@@ -153,11 +162,15 @@ public class ConsoleClient {
             return;
         }
         if (!observe) {
-            server.joinGame(session.authToken(), color.name(), game.gameID());
+            String occupant = color == TeamColor.WHITE ? game.whiteUsername() : game.blackUsername();
+            if (!session.username().equals(occupant)) {
+                server.joinGame(session.authToken(), color.name(), game.gameID());
+            }
         }
-        boardPerspective = color;
-        output.println(observe ? "Observing the initial position." : "Joined as " + color.name().toLowerCase(Locale.ROOT) + ".");
-        drawBoard();
+        var role = observe ? GameplaySession.Role.OBSERVER : GameplaySession.Role.valueOf(color.name());
+        gameView = new GameplayView(server, game.gameID(), session.authToken(), role, input, output);
+        output.println(observe ? "Observing the game." : "Joined as " + color.name().toLowerCase(Locale.ROOT) + ".");
+        gameView.connect();
         help();
     }
 
@@ -198,9 +211,10 @@ public class ConsoleClient {
     private void executeBoard(String command) throws ServerException {
         switch (command) {
             case "help" -> help();
-            case "redraw" -> drawBoard();
+            case "redraw" -> gameView.redraw();
+            case "reconnect" -> gameView.connect();
             case "back" -> {
-                boardPerspective = null;
+                closeGame();
                 output.println("Returned to the lobby.");
                 help();
             }
@@ -211,11 +225,11 @@ public class ConsoleClient {
         }
     }
 
-    private void drawBoard() {
-        var board = new ChessBoard();
-        board.resetBoard();
-        output.println("Initial position. White pieces: uppercase. Black pieces: lowercase.");
-        output.print(new BoardRenderer().render(board, boardPerspective));
+    private void closeGame() {
+        if (gameView != null) {
+            gameView.close();
+            gameView = null;
+        }
     }
 
     private boolean requireSession() {
@@ -233,7 +247,7 @@ public class ConsoleClient {
         }
         server.logout(session.authToken());
         session = null;
-        boardPerspective = null;
+        closeGame();
         output.println("Signed out.");
         help();
     }

@@ -25,7 +25,7 @@ class ConsolePlayTests extends ConsoleTestSupport {
         assertNull(white ? game.blackUsername() : game.whiteUsername());
         assertEquals(before, game.game());
         assertTrue(output.contains(white ? "    a  b  c  d  e  f  g  h" : "    h  g  f  e  d  c  b  a"));
-        assertEquals(2, output.split("Initial position[.]", -1).length - 1);
+        assertEquals(2, output.split("Current position[.]", -1).length - 1);
         assertTrue(output.contains("[BOARD] >>>"));
         assertTrue(output.contains("Returned to the lobby."));
         assertTrue(output.contains("[SIGNED IN] >>>"));
@@ -40,9 +40,9 @@ class ConsolePlayTests extends ConsoleTestSupport {
         var before = storage.getGame(id);
         String output = plain(run(facade, REGISTER + "observe\n1\nhelp\nback\nquit\n"));
         assertEquals(before, storage.getGame(id));
-        assertTrue(output.contains("Observing the initial position."));
+        assertTrue(output.contains("Observing the game."));
         assertTrue(output.contains("    a  b  c  d  e  f  g  h"));
-        assertTrue(output.contains("redraw   Draw the initial board again"));
+        assertTrue(output.contains("redraw   Draw the current board again"));
         assertFalse(output.contains("Joined as"));
     }
 
@@ -120,13 +120,13 @@ class ConsolePlayTests extends ConsoleTestSupport {
     }
 
     @Test
-    void emptyListAvoidsSelectionAndOccupiedSeatAllowsAnotherColor() throws Exception {
+    void emptyListAvoidsSelectionAndOwnSeatCanReconnectBeforeChoosingAnotherColor() throws Exception {
         String output = run(facade, REGISTER + "play\ncreate\nPractice\nplay\n1\nwhite\nback\n"
-                + "play\n1\nwhite\nplay\n1\nblack\nquit\n");
+                + "play\n1\nwhite\nback\nplay\n1\nblack\nquit\n");
         assertTrue(output.contains("No games yet."));
-        assertTrue(output.contains("That seat is already taken."));
+        assertFalse(output.contains("That seat is already taken."));
         assertTrue(output.contains("Joined as black."));
-        assertEquals(2, output.split("Joined as", -1).length - 1);
+        assertEquals(3, output.split("Joined as", -1).length - 1);
         var game = storage.listGames().iterator().next();
         assertEquals("player", game.whiteUsername());
         assertEquals("player", game.blackUsername());
@@ -139,7 +139,7 @@ class ConsolePlayTests extends ConsoleTestSupport {
         assertTrue(output.contains("Unknown command."));
         assertFalse(output.contains("Game name:"));
         assertTrue(output.substring(output.indexOf("Signed out.")).contains("[SIGNED OUT]"));
-        assertEquals(1, output.split("Initial position[.]", -1).length - 1);
+        assertEquals(1, output.split("Current position[.]", -1).length - 1);
         assertEquals(1, storage.listGames().size());
     }
 

@@ -2,6 +2,7 @@ package client;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
+import client.gameplay.GameplaySession;
 import model.AuthData;
 import request.CreateGameRequest;
 import request.LoginRequest;
@@ -84,6 +85,12 @@ public class ServerFacade {
     public void joinGame(String authToken, String playerColor, Integer gameID) throws ServerException {
         requireToken(authToken);
         send("PUT", "/game", new JoinGameRequest(null, playerColor, gameID), authToken);
+    }
+
+    public GameplaySession gameplay(int gameID, String authToken, GameplaySession.Role role,
+                                    GameplaySession.Listener listener) throws ServerException {
+        requireToken(authToken);
+        return new GameplaySession(serverUri.getPort(), gameID, authToken, role, listener);
     }
 
     private void requireToken(String authToken) throws ServerException {

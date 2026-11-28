@@ -1,11 +1,12 @@
 # Phase 6: live gameplay plan
 
 Planning baseline: November 17, 2026, `main` at `4396ff4`.
-Milestones 1–10 are implemented: protocol, durable snapshots, the validated
+Milestones 1–11 are implemented: protocol, durable snapshots, the validated
 WebSocket endpoint, player/observer connections, validated saved moves, and
 check/checkmate/stalemate notifications with durable game completion, leaving,
 and resignation. Official WebSocket pass-offs and the client connection/session
-foundation are implemented. Console integration remains for milestones 11–14.
+foundation are implemented. The console loads live boards and can reconnect.
+Move input and the remaining gameplay commands are next.
 The remaining milestones are planned.
 
 ## Sources and starting point
@@ -19,8 +20,8 @@ The remaining milestones are planned.
 
 At the planning baseline, existing HTTP authentication, game creation/listing/joining, SQL persistence,
 chess rules, and board rendering provide the foundation. At that baseline, `Server` had no `/ws`
-route. `ConsoleClient` currently draws the initial board and tracks only its
-perspective, not an active game ID or live state. `GameData` contains a
+route. `ConsoleClient` originally drew the initial board and tracked only its
+perspective; milestone 11 now connects it to saved live state. `GameData` contains a
 `ChessGame`; `GameJson` already persists that game's complete JSON. There was no
 durable resignation marker before milestone 2. Tyrus dependencies already exist in both modules.
 
@@ -75,7 +76,9 @@ game rules into `ConsoleClient` or `Server`.
   with a safe error. Closing transport retains player seats; it never sends LEAVE.
   `GameplaySession` owns game ID, role, perspective, and detached state snapshots.
   Each connection attempt has a generation; obsolete messages/errors/close events
-  cannot update a reconnected or closed session. Console integration is still pending.
+  cannot update a reconnected or closed session. `GameplayView` now connects it to
+  the console, waits up to five seconds for the initial LOAD_GAME, redraws on live
+  updates, and sanitizes remote text. A failed load retains a reconnectable view.
 - **Console:** continue using the existing renderer, with optional selected-square
   and legal-destination highlights. Translate algebraic coordinates into the
   existing 1-based `ChessPosition` rows/columns. Promotion accepts queen, rook,
@@ -135,7 +138,7 @@ dates are work targets, not automatically scheduled sessions.
 | 3 / Nov 19 | 5–6: moves and terminal-state notifications |
 | 4 / Nov 20 | 7–8: leaving and resignation |
 | 5 / Nov 24 | 9–10: official integration tests and client transport |
-| 6 / Nov 30 | 11–12: live board and move/promotion input |
+| 6 / Nov 28 | 11–12: live board and move/promotion input |
 | 7 / Dec 1 | 13–14: gameplay commands and final verification |
 
 Target December 2–3 for remaining fixes, grading, and the TA demonstration.
@@ -153,7 +156,7 @@ Fourteen is the planned milestone count; necessary follow-up fixes may add commi
 | 8 | **Complete Nov 20:** RESIGN, player-only authorization on either turn, retained seats/subscriptions, scoped notification counts, failed-save retry, repeat/move rejection, SQL/server restart durability, and competing resignations. |
 | 9 | **Complete Nov 24:** activate unchanged official WebSocket tests/helpers; all 18 pass in the full suite and the standalone public grader runner against disposable storage. |
 | 10 | **Complete Nov 24:** client communicator and session with typed messages, bounded transport operations, detached snapshots, reconnects, close/error handling, and stale-event protection. |
-| 11 | Connect play/observe to the live board; verify both perspectives, current-state reconnect, and two players plus observer. |
+| 11 | **Complete Nov 28:** play/observe use saved live boards, redraws and notices arrive while waiting for input, both perspectives work, and reconnect handles dropped/failed/timed-out connections without another seat claim. |
 | 12 | Add move input and promotion selection; test invalid input and updates arriving during prompts. |
 | 13 | Add local highlighting, redraw, help, confirmed resign, and leave; test observer/opponent-piece highlighting and cleanup. |
 | 14 | Extend packaged rehearsal, review all graded source, fix remaining defects, and write the Phase 6 pass-off guide. |
@@ -184,7 +187,7 @@ The current course links named "checklist" and "common problems" point to
 anchors absent from the current tips file. Use the gameplay rubric and the
 available Phase 6 checklist, and recheck those links before pass-off.
 
-**Next concrete step:** milestones 11–12: wire play/observe to the live session and board, then add move and promotion input. A TA appointment has not been scheduled.
+**Next concrete step:** milestone 12: add move and promotion input. A TA appointment has not been scheduled.
 
 ## November 20 verification
 
@@ -278,3 +281,42 @@ account. Development data was untouched. The two Nov 24 commits complete
 milestones 9–10, bringing Phase 6 to 10 of 14 planned commits across five days
 on `main`. Console gameplay, packaged multi-client rehearsal, remote grading,
 and the TA demonstration remain outstanding.
+
+## November 28: live console
+
+`ServerFacade.gameplay(...)` creates a session for the same server/port as HTTP.
+`GameplayView` owns its lifecycle and rendering; `ConsoleInput.showEvent(...)`
+serializes each asynchronous board/notice with output and restores the active
+prompt without consuming input. Play skips a second HTTP join when the displayed
+seat already belongs to the logged-in user. Observers never HTTP-join.
+`reconnect` reloads the saved state without another HTTP join. Socket failures or
+a five-second initial-load timeout keep the seat and offer retry; timeout calls
+`GameplaySession.disconnect()` to invalidate late callbacks while permitting a
+new attempt. Logout, back, quit, and EOF close the old view/socket.
+
+The existing seat-preserving `back` command remains temporarily; milestone 13
+will replace it with explicit LEAVE. Move input, highlights, and resignation UI
+are not part of milestone 11. Blocking stdin remains in use; asynchronous output
+restores the prompt but cannot redraw partially typed terminal echo. Input bytes
+are preserved. Full packaged terminal rehearsal remains a milestone 14 gate.
+
+Eight new real-console/network cases cover saved boards for both players and an
+observer, three-client broadcasts, reconnect after server restart, HTTP-join then
+socket failure or initial-load timeout, remote control-character sanitization,
+and old-view cleanup. Earlier custom console assertions now expect current board
+state and own-seat reconnect; official tests are untouched and match current
+starter revision `d3ffc6639e2d78d0e88b3fe899936b995d8614e1`.
+
+An initial full run encountered a 404 during an unchanged server leave test's
+HTTP setup. The targeted leave suite passed on rerun; no server behavior was
+changed. Its fixture assertion now includes response text to make any recurrence
+inspectable. A new recovery fixture initially used an unavailable JSON mapper;
+it now serializes with the project's Gson. These failed runs are retained under
+`/tmp/chess-phase6/nov28-live-initial` and the targeted logs.
+
+Milestone 11 final checks: the full disposable-database build passes **882 tests**
+with no failures, errors, or skips, including 18/18 official WebSocket tests.
+SQL coverage is 166/171 (97.08%); ServerFacade is 92/92 (100%). Course Checkstyle
+passes across all production modules. Reports: `/tmp/chess-phase6/nov28-live`
+and `/tmp/chess-phase6/nov28-live-quality.log`. The earlier setup failure did not
+recur in the targeted or final full run; its cause was not established.

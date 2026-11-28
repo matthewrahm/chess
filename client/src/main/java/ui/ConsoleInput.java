@@ -11,6 +11,7 @@ import java.util.Scanner;
 public class ConsoleInput {
     private final Scanner scanner;
     private final Console console;
+    private String activePrompt;
 
     public ConsoleInput(InputStream input, Console console) {
         scanner = new Scanner(input, StandardCharsets.UTF_8);
@@ -18,8 +19,35 @@ public class ConsoleInput {
     }
 
     public String read(String prompt, PrintStream output, boolean secret) {
-        output.print(prompt);
-        output.flush();
+        synchronized (output) {
+            activePrompt = prompt;
+            output.print(prompt);
+            output.flush();
+        }
+        try {
+            return readValue(secret);
+        } finally {
+            synchronized (output) {
+                activePrompt = null;
+            }
+        }
+    }
+
+    /** Writes a complete asynchronous event without splitting a board or losing the current prompt. */
+    public void showEvent(PrintStream output, Runnable display) {
+        synchronized (output) {
+            if (activePrompt != null) {
+                output.println();
+            }
+            display.run();
+            if (activePrompt != null) {
+                output.print(activePrompt);
+            }
+            output.flush();
+        }
+    }
+
+    private String readValue(boolean secret) {
         if (console == null) {
             return scanner.hasNextLine() ? scanner.nextLine() : null;
         }

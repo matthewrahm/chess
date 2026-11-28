@@ -112,6 +112,11 @@ public final class GameplaySession implements AutoCloseable {
         listener.onDisconnect(snapshot(), reason);
     }
 
+    /** Cancels an attempt or closes a live socket while keeping this session available for retry. */
+    public synchronized void disconnect() {
+        disconnected(generation, "Game connection closed. Please reconnect.");
+    }
+
     @Override
     public synchronized void close() {
         generation++;

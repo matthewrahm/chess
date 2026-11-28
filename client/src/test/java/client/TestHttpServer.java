@@ -20,6 +20,11 @@ final class TestHttpServer implements AutoCloseable {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/", exchange -> {
             try (exchange) {
+                if (exchange.getRequestURI().getPath().equals("/ws")) {
+                    // This fixture controls HTTP only; live sockets use the real server in separate tests.
+                    exchange.sendResponseHeaders(404, -1);
+                    return;
+                }
                 request = new Request(exchange.getRequestMethod(), exchange.getRequestURI().toString(),
                         exchange.getRequestHeaders().getFirst("authorization"),
                         new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
