@@ -1,12 +1,13 @@
 # Phase 6: live gameplay plan
 
 Planning baseline: November 17, 2026, `main` at `4396ff4`.
-Milestones 1–11 are implemented: protocol, durable snapshots, the validated
+Milestones 1–12 are implemented: protocol, durable snapshots, the validated
 WebSocket endpoint, player/observer connections, validated saved moves, and
 check/checkmate/stalemate notifications with durable game completion, leaving,
 and resignation. Official WebSocket pass-offs and the client connection/session
 foundation are implemented. The console loads live boards and can reconnect.
-Move input and the remaining gameplay commands are next.
+Move and promotion input are implemented; highlighting, resign, and leave UI
+remain for milestone 13.
 The remaining milestones are planned.
 
 ## Sources and starting point
@@ -157,8 +158,8 @@ Fourteen is the planned milestone count; necessary follow-up fixes may add commi
 | 9 | **Complete Nov 24:** activate unchanged official WebSocket tests/helpers; all 18 pass in the full suite and the standalone public grader runner against disposable storage. |
 | 10 | **Complete Nov 24:** client communicator and session with typed messages, bounded transport operations, detached snapshots, reconnects, close/error handling, and stale-event protection. |
 | 11 | **Complete Nov 28:** play/observe use saved live boards, redraws and notices arrive while waiting for input, both perspectives work, and reconnect handles dropped/failed/timed-out connections without another seat claim. |
-| 12 | Add move input and promotion selection; test invalid input and updates arriving during prompts. |
-| 13 | Add local highlighting, redraw, help, confirmed resign, and leave; test observer/opponent-piece highlighting and cleanup. |
+| 12 | **Complete Nov 28:** algebraic move input, all four promotions, cancellation/EOF, role/turn checks, server-validated moves, and stale-input detection during asynchronous updates. |
+| 13 | Add local highlighting, confirmed resign, and leave; complete gameplay help and verify existing redraw, observer/opponent-piece highlighting, and cleanup. |
 | 14 | Extend packaged rehearsal, review all graded source, fix remaining defects, and write the Phase 6 pass-off guide. |
 
 Milestone 9 may temporarily expose failures; resolve them before declaring that
@@ -187,7 +188,7 @@ The current course links named "checklist" and "common problems" point to
 anchors absent from the current tips file. Use the gameplay rubric and the
 available Phase 6 checklist, and recheck those links before pass-off.
 
-**Next concrete step:** milestone 12: add move and promotion input. A TA appointment has not been scheduled.
+**Next concrete step:** milestones 13–14: finish highlighting, confirmed resignation and explicit leave; then rehearse packaged clients and verify the final rubric. A TA appointment has not been scheduled.
 
 ## November 20 verification
 
@@ -320,3 +321,36 @@ SQL coverage is 166/171 (97.08%); ServerFacade is 92/92 (100%). Course Checkstyl
 passes across all production modules. Reports: `/tmp/chess-phase6/nov28-live`
 and `/tmp/chess-phase6/nov28-live-quality.log`. The earlier setup failure did not
 recur in the targeted or final full run; its cause was not established.
+
+### November 28: move input
+
+`move` prompts for absolute algebraic from/to squares (independent of board
+perspective), with case/whitespace normalization and cancellation at each prompt.
+Pawn moves to the final rank require queen, rook, bishop, or knight (full name
+or q/r/b/n). Invalid input reports a useful error; EOF closes the client without
+sending a partial move. The server remains authoritative for move legality and
+persistence; the client never changes its board speculatively.
+
+`GameplaySession.movePosition()` returns a defensive snapshot only for an active
+player on their turn. `Snapshot.revision` increments on each LOAD_GAME;
+`makeMove(move, expectedRevision)` rejects input collected before a newer board
+arrived, then checks active/player/turn/end state again before writing the typed
+command outside the session lock. A concurrent change after this local check is
+still validated by the server. Session-level leave/resign remain unimplemented.
+
+Added 41 cases: 25 input-parser cases, two session cases, and 14 console/network
+cases. These cover both players plus an observer, invalid/illegal moves, all four
+promotions for both colors, cancellation/EOF, dropped connections during entry,
+and updates arriving during destination and promotion prompts. Tests confirm
+that rejected input cannot overwrite another session's completed move.
+The live-console server setup is shared in `LiveGameFixture`.
+
+Milestone 12 final checks: **923 tests pass**, with no failures, errors, or skips,
+including all 18 official WebSocket tests. SQL coverage remains 166/171 (97.08%);
+ServerFacade remains 92/92 (100%). Course Checkstyle passes across all production
+modules. Reports: `/tmp/chess-phase6/nov28-moves` and
+`/tmp/chess-phase6/nov28-moves-quality.log`. Disposable database/accounts were
+removed; development data was untouched. The two November 28 commits complete
+milestones 11–12 on `main`: **12 of 14 planned commits across six workdays**.
+Final functionality/quality review, packaged rehearsal, remote grading, and TA
+pass-off remain outstanding. Local results do not establish full Phase 6 readiness.

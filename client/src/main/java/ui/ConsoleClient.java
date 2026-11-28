@@ -88,6 +88,7 @@ public class ConsoleClient {
         if (gameView != null) {
             output.println("help     Show available commands");
             output.println("redraw   Draw the current board again");
+            output.println("move     Enter from/to squares; choose a piece when promoting");
             output.println("reconnect Reload this game after a connection loss");
             output.println("back     Return to the lobby (keeps your seat)");
             output.println("logout   Sign out of your account");
@@ -212,6 +213,7 @@ public class ConsoleClient {
         switch (command) {
             case "help" -> help();
             case "redraw" -> gameView.redraw();
+            case "move" -> gameView.move(prompt -> read(prompt, false));
             case "reconnect" -> gameView.connect();
             case "back" -> {
                 closeGame();

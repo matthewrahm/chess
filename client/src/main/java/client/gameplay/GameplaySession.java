@@ -1,7 +1,9 @@
 package client.gameplay;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import client.ServerException;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -15,7 +17,7 @@ public final class GameplaySession implements AutoCloseable {
     public enum Status { DISCONNECTED, CONNECTING, ACTIVE, CLOSED }
 
     /** Snapshots never expose the session's mutable board. */
-    public record Snapshot(int gameID, Role role, ChessGame.TeamColor perspective, Status status, ChessGame game) {
+    public record Snapshot(int gameID, Role role, ChessGame.TeamColor perspective, Status status, long revision, ChessGame game) {
         public Snapshot {
             game = game == null ? null : game.copy();
         }
@@ -42,6 +44,7 @@ public final class GameplaySession implements AutoCloseable {
     private Status status = Status.DISCONNECTED;
     private ChessGame game;
     private long generation;
+    private long revision;
 
     public GameplaySession(int port, int gameID, String authToken, Role role, Listener listener) {
         this(gameID, authToken, role, listener, connectionFactory(port));
@@ -67,7 +70,40 @@ public final class GameplaySession implements AutoCloseable {
 
     public synchronized Snapshot snapshot() {
         var perspective = role == Role.BLACK ? ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE;
-        return new Snapshot(gameID, role, perspective, status, game);
+        return new Snapshot(gameID, role, perspective, status, revision, game);
+    }
+
+    public synchronized Snapshot movePosition() throws ServerException {
+        requirePlayerTurn();
+        return snapshot();
+    }
+
+    /** Sends against the position used for input; the server remains the final authority on legality. */
+    public void makeMove(ChessMove move, long expectedRevision) throws ServerException {
+        GameplayTransport connection;
+        synchronized (this) {
+            if (expectedRevision != revision) {
+                throw new ServerException("The board changed while you entered the move. Please enter it again.");
+            }
+            requirePlayerTurn();
+            connection = transport;
+        }
+        connection.send(new MakeMoveCommand(authToken, gameID, Objects.requireNonNull(move)));
+    }
+
+    private void requirePlayerTurn() throws ServerException {
+        if (status != Status.ACTIVE) {
+            throw new ServerException("Not connected to the game. Type reconnect first.");
+        }
+        if (role == Role.OBSERVER) {
+            throw new ServerException("Observers cannot make moves.");
+        }
+        if (game.isGameOver()) {
+            throw new ServerException("The game is over.");
+        }
+        if (!role.name().equals(game.getTeamTurn().name())) {
+            throw new ServerException("It is not your turn.");
+        }
     }
 
     /** HTTP join is the caller's responsibility for players; observers connect directly. */
@@ -142,6 +178,7 @@ public final class GameplaySession implements AutoCloseable {
                 }
                 if (message instanceof LoadGameMessage loaded) {
                     game = loaded.getGame();
+                    revision++;
                     status = Status.ACTIVE;
                 }
                 listener.onMessage(snapshot(), message);

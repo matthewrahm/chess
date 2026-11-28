@@ -161,6 +161,56 @@ class GameplaySessionTests {
         }
     }
 
+    @Test
+    void movesWaitForServerStateAndRejectStaleInputAfterUpdates() throws Exception {
+        var fixture = new Fixture(GameplaySession.Role.WHITE);
+        try (var session = fixture.session) {
+            assertThrows(ServerException.class, session::movePosition);
+            session.connect();
+            assertThrows(ServerException.class, session::movePosition);
+            fixture.latest().onMessage(new LoadGameMessage(new ChessGame()));
+            var position = session.movePosition();
+            var move = new chess.ChessMove(new ChessPosition(2, 5), new ChessPosition(4, 5), null);
+            session.makeMove(move, position.revision());
+            var sent = assertInstanceOf(websocket.commands.MakeMoveCommand.class,
+                    fixture.connections.getFirst().commands.getLast());
+            assertEquals(move, sent.getMove());
+            assertEquals(42, sent.getGameID());
+            assertEquals("token", sent.getAuthToken());
+            assertEquals(position.game(), session.snapshot().game(), "Sending must not optimistically change the board");
+            fixture.latest().onMessage(new ErrorMessage("rejected"));
+            assertEquals(position.game(), session.snapshot().game());
+            var changed = position.game();
+            changed.makeMove(move);
+            fixture.latest().onMessage(new LoadGameMessage(changed));
+            assertTrue(assertThrows(ServerException.class,
+                    () -> session.makeMove(move, position.revision())).getMessage().contains("board changed"));
+            assertEquals(2, fixture.connections.getFirst().commands.size());
+            assertThrows(ServerException.class, session::movePosition);
+        }
+    }
+
+    @Test
+    void observersEndedGamesAndDisconnectedSessionsCannotSendMoves() throws Exception {
+        var move = new chess.ChessMove(new ChessPosition(2, 5), new ChessPosition(4, 5), null);
+        for (var role : List.of(GameplaySession.Role.OBSERVER, GameplaySession.Role.WHITE)) {
+            var fixture = new Fixture(role);
+            try (var session = fixture.session) {
+                session.connect();
+                var game = new ChessGame();
+                if (role == GameplaySession.Role.WHITE) {
+                    game.endGame();
+                }
+                fixture.latest().onMessage(new LoadGameMessage(game));
+                assertThrows(ServerException.class, session::movePosition);
+                assertThrows(ServerException.class, () -> session.makeMove(move, session.snapshot().revision()));
+                session.disconnect();
+                assertThrows(ServerException.class, () -> session.makeMove(move, session.snapshot().revision()));
+                assertEquals(1, fixture.connections.getFirst().commands.size());
+            }
+        }
+    }
+
     private static final class FakeTransport implements GameplayTransport {
         private final List<UserGameCommand> commands = new ArrayList<>();
         private final boolean failSend;

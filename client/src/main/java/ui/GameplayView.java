@@ -12,6 +12,7 @@ import java.io.PrintStream;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 /** Renders live snapshots while keeping socket callbacks separate from console commands. */
 final class GameplayView implements GameplaySession.Listener, AutoCloseable {
@@ -54,6 +55,18 @@ final class GameplayView implements GameplaySession.Listener, AutoCloseable {
     void redraw() {
         var snapshot = current;
         input.showEvent(output, () -> draw(snapshot));
+    }
+
+    void move(Function<String, String> read) throws ServerException {
+        var position = session.movePosition();
+        try {
+            var move = new MoveInput(read).readMove(position.game());
+            if (move != null) {
+                session.makeMove(move, position.revision());
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new ServerException(exception.getMessage(), exception);
+        }
     }
 
     private void draw(GameplaySession.Snapshot snapshot) {

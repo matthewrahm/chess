@@ -1,17 +1,11 @@
 package ui;
 
 import chess.ChessGame;
-import chess.ChessMove;
-import chess.ChessPosition;
-import client.ServerFacade;
 import client.gameplay.GameplayTransport;
 import client.gameplay.WebSocketCommunicator;
 import com.google.gson.Gson;
-import dataaccess.MemoryDataAccess;
 import io.javalin.Javalin;
 import model.GameData;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,33 +16,7 @@ import websocket.messages.ServerMessage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class LiveConsoleTests {
-    private MemoryDataAccess data;
-    private Server server;
-    private int port;
-    private int id;
-    private String whiteToken;
-
-    @BeforeEach
-    void start() throws Exception {
-        data = new MemoryDataAccess();
-        server = new Server(data);
-        port = server.run(0);
-        var http = new ServerFacade(port);
-        var white = http.register("Alice", "secret", "a@example.com");
-        whiteToken = white.authToken();
-        var black = http.register("Bob", "secret", "b@example.com");
-        http.register("Viewer", "secret", "v@example.com");
-        id = http.createGame(whiteToken, "Practice").gameID();
-        http.joinGame(whiteToken, "WHITE", id);
-        http.joinGame(black.authToken(), "BLACK", id);
-    }
-
-    @AfterEach
-    void stop() {
-        server.stop();
-    }
-
+class LiveConsoleTests extends LiveGameFixture {
     @ParameterizedTest
     @ValueSource(strings = {"white", "black", "observer"})
     void loadsSavedPositionWithCorrectPerspectiveAndRedraw(String role) throws Exception {
@@ -164,17 +132,6 @@ class LiveConsoleTests {
                 assertFalse(console.text().substring(mark).contains("Current position."));
             }
         }
-    }
-
-    private LiveConsoleHarness open(String role) throws Exception {
-        var console = new LiveConsoleHarness(port);
-        String user = role.equals("white") ? "Alice" : role.equals("black") ? "Bob" : "Viewer";
-        console.send("login\n" + user + "\nsecret\n" + (role.equals("observer") ? "observe\n1\n" : "play\n1\n" + role + "\n"));
-        return console;
-    }
-
-    private ChessMove move() {
-        return new ChessMove(new ChessPosition(2, 5), new ChessPosition(4, 5), null);
     }
 
     private GameplayTransport.Listener quietListener() {
