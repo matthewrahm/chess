@@ -50,14 +50,7 @@ final class MoveInput {
     }
 
     private ChessPosition square(String prompt) {
-        String value = value(prompt);
-        if (value == null) {
-            return null;
-        }
-        if (!value.matches("[a-h][1-8]")) {
-            throw new IllegalArgumentException("Use a square from a1 to h8, such as e2.");
-        }
-        return new ChessPosition(value.charAt(1) - '0', value.charAt(0) - 'a' + 1);
+        return SquareInput.parse(read.apply(prompt));
     }
 
     private String value(String prompt) {

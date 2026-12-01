@@ -142,7 +142,13 @@ public final class WebSocketCommunicator implements GameplayTransport {
 
         @Override
         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
-            disconnect("The server closed the game connection. Please reconnect.");
+            if (statusCode == WebSocket.NORMAL_CLOSURE && websocket.commands.LeaveCommand.CLOSE_REASON.equals(reason)) {
+                if (release()) {
+                    listener.onLeaveConfirmed();
+                }
+            } else {
+                disconnect("The server closed the game connection. Please reconnect.");
+            }
             return null;
         }
 

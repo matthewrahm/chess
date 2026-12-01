@@ -15,6 +15,10 @@ public interface GameplayTransport extends AutoCloseable {
         void onMessage(ServerMessage message);
 
         void onDisconnect(String reason);
+
+        default void onLeaveConfirmed() {
+            onDisconnect("Left the game.");
+        }
     }
 
     @FunctionalInterface

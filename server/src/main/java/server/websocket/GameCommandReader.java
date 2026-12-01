@@ -11,6 +11,7 @@ import com.google.gson.stream.JsonToken;
 import service.GameplayException;
 import websocket.commands.UserGameCommand;
 import websocket.commands.MakeMoveCommand;
+import websocket.commands.LeaveCommand;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -35,6 +36,15 @@ final class GameCommandReader {
             int gameID = integer(object, "gameID");
             if (gameID <= 0) {
                 throw new GameplayException("Invalid game ID");
+            }
+            if (type == UserGameCommand.CommandType.LEAVE && object.has("closeAfterLeave")) {
+                var close = object.get("closeAfterLeave");
+                if (!close.isJsonPrimitive() || !close.getAsJsonPrimitive().isBoolean()) {
+                    throw new GameplayException("Expected boolean closeAfterLeave");
+                }
+                if (close.getAsBoolean()) {
+                    return new LeaveCommand(token, gameID);
+                }
             }
             return type == UserGameCommand.CommandType.MAKE_MOVE
                     ? new MakeMoveCommand(token, gameID, move(object))

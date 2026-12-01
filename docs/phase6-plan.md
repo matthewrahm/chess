@@ -1,14 +1,13 @@
 # Phase 6: live gameplay plan
 
 Planning baseline: November 17, 2026, `main` at `4396ff4`.
-Milestones 1–12 are implemented: protocol, durable snapshots, the validated
+Milestones 1–13 are implemented: protocol, durable snapshots, the validated
 WebSocket endpoint, player/observer connections, validated saved moves, and
 check/checkmate/stalemate notifications with durable game completion, leaving,
 and resignation. Official WebSocket pass-offs and the client connection/session
 foundation are implemented. The console loads live boards and can reconnect.
-Move and promotion input are implemented; highlighting, resign, and leave UI
-remain for milestone 13.
-The remaining milestones are planned.
+Move/promotion input, local highlighting, confirmed resignation, and explicit leave
+are implemented. Final packaged rehearsal and quality verification remain for milestone 14.
 
 ## Sources and starting point
 
@@ -159,7 +158,7 @@ Fourteen is the planned milestone count; necessary follow-up fixes may add commi
 | 10 | **Complete Nov 24:** client communicator and session with typed messages, bounded transport operations, detached snapshots, reconnects, close/error handling, and stale-event protection. |
 | 11 | **Complete Nov 28:** play/observe use saved live boards, redraws and notices arrive while waiting for input, both perspectives work, and reconnect handles dropped/failed/timed-out connections without another seat claim. |
 | 12 | **Complete Nov 28:** algebraic move input, all four promotions, cancellation/EOF, role/turn checks, server-validated moves, and stale-input detection during asynchronous updates. |
-| 13 | Add local highlighting, confirmed resign, and leave; complete gameplay help and verify existing redraw, observer/opponent-piece highlighting, and cleanup. |
+| 13 | **Complete Nov 30:** local highlighting for either team and observers, confirmed resign, saved departure before lobby transition, help, and failed-save retry tests. |
 | 14 | Extend packaged rehearsal, review all graded source, fix remaining defects, and write the Phase 6 pass-off guide. |
 
 Milestone 9 may temporarily expose failures; resolve them before declaring that
@@ -188,7 +187,7 @@ The current course links named "checklist" and "common problems" point to
 anchors absent from the current tips file. Use the gameplay rubric and the
 available Phase 6 checklist, and recheck those links before pass-off.
 
-**Next concrete step:** milestones 13–14: finish highlighting, confirmed resignation and explicit leave; then rehearse packaged clients and verify the final rubric. A TA appointment has not been scheduled.
+**Next concrete step:** milestone 14: rehearse packaged clients and finish the quality/rubric review. A TA appointment has not been scheduled.
 
 ## November 20 verification
 
@@ -354,3 +353,36 @@ removed; development data was untouched. The two November 28 commits complete
 milestones 11–12 on `main`: **12 of 14 planned commits across six workdays**.
 Final functionality/quality review, packaged rehearsal, remote grading, and TA
 pass-off remain outstanding. Local results do not establish full Phase 6 readiness.
+
+
+## November 30: gameplay commands
+
+Milestone 13 adds `highlight`, `resign`, and `leave` with complete help.
+Highlights are local, independent of turn and role, and cleared by a new board.
+Resignation requires yes/y confirmation, remains in the game view, and marks all
+clients ended. Explicit leave returns to the lobby only after server confirmation;
+`disconnect` replaces the temporary `back` command and retains the seat.
+
+Two optional protocol extensions preserve supplied base types and message counts:
+`LeaveCommand.closeAfterLeave=true` requests a normal socket close with the shared
+`CLOSE_REASON` only after persistence and unsubscribe. Ordinary LEAVE still leaves
+the transport reusable. Resignation's existing NOTIFICATION includes
+`gameOver=true`; other notifications omit that field. Client requests wait up to
+five seconds outside session/socket locks. Errors retain the game for retry;
+timeouts disconnect and request a reload instead of claiming success.
+
+Ten new console/network cases cover all three roles, either player's resignation,
+cancellation, observer rejection, opponent highlights, no remote highlights,
+seat release/rejoin, ended-state preservation, and failed-save retry.
+The full isolated build passes **933 tests**, zero failures/errors/skips, including
+**18/18 official WebSocket tests**. SQL coverage: **166/171 (97.08%)**;
+ServerFacade: **92/92 (100%)**. Course Checkstyle passes all production sources.
+Reports: `/tmp/chess-phase6/nov30-commands` and
+`/tmp/chess-phase6/nov30-commands-quality.log`. Temporary SQL resources were removed.
+
+Current course revision: `632ef8237e7c860aa5a4037958769ebd3435441a`.
+All four Phase 6 starter Java files still match current starter revision
+`d3ffc6639e2d78d0e88b3fe899936b995d8614e1`; public grader revision remains
+`ef1910bf7960de637c6f65373f21c29af4ebf35b`. Official tests were not modified.
+This completes 13 of 14 milestones on `main`; packaged rehearsal, final quality
+review, remote grading, and TA acceptance are still separate outstanding checks.

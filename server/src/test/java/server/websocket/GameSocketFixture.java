@@ -70,7 +70,12 @@ abstract class GameSocketFixture {
 
     protected String notice(SocketTestClient client) throws Exception {
         var response = client.next("NOTIFICATION");
-        assertEquals(Set.of("serverMessageType", "message"), response.keySet());
+        if (response.has("gameOver")) {
+            assertEquals(Set.of("serverMessageType", "message", "gameOver"), response.keySet());
+            assertTrue(response.get("gameOver").getAsBoolean());
+        } else {
+            assertEquals(Set.of("serverMessageType", "message"), response.keySet());
+        }
         return response.get("message").getAsString();
     }
 

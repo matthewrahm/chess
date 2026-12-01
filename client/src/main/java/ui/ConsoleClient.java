@@ -90,7 +90,10 @@ public class ConsoleClient {
             output.println("redraw   Draw the current board again");
             output.println("move     Enter from/to squares; choose a piece when promoting");
             output.println("reconnect Reload this game after a connection loss");
-            output.println("back     Return to the lobby (keeps your seat)");
+            output.println("highlight Show legal moves for any piece (local only)");
+            output.println("resign   Confirm forfeiting the game (keeps the board open)");
+            output.println("leave    Leave the game and release your seat");
+            output.println("disconnect Return to the lobby without releasing your seat");
             output.println("logout   Sign out of your account");
         } else if (session == null) {
             output.println("help     Show available commands");
@@ -215,7 +218,15 @@ public class ConsoleClient {
             case "redraw" -> gameView.redraw();
             case "move" -> gameView.move(prompt -> read(prompt, false));
             case "reconnect" -> gameView.connect();
-            case "back" -> {
+            case "highlight" -> gameView.highlight(prompt -> read(prompt, false));
+            case "resign" -> gameView.resign(prompt -> read(prompt, false));
+            case "leave" -> {
+                gameView.leave();
+                closeGame();
+                output.println("Left the game. Returned to the lobby.");
+                help();
+            }
+            case "disconnect" -> {
                 closeGame();
                 output.println("Returned to the lobby.");
                 help();

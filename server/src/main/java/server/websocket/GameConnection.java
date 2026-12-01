@@ -27,6 +27,10 @@ final class GameConnection {
         });
     }
 
+    synchronized void closeAfterWrites(String reason) {
+        pending = pending.thenRun(() -> session.close(1000, reason));
+    }
+
     private CompletableFuture<Void> write(String text) {
         var result = new CompletableFuture<Void>();
         if (!session.isOpen()) {

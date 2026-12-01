@@ -18,7 +18,7 @@ class ConsolePlayTests extends ConsoleTestSupport {
     void playJoinsSelectedColorAndSupportsRedrawAndReturnToLobby(String color) throws Exception {
         int id = prepareGame();
         var before = storage.getGame(id).game();
-        String output = plain(run(facade, REGISTER + "play\n1\n" + color + "\nredraw\nback\nlist\nquit\n"));
+        String output = plain(run(facade, REGISTER + "play\n1\n" + color + "\nredraw\ndisconnect\nlist\nquit\n"));
         var game = storage.getGame(id);
         boolean white = color.trim().equalsIgnoreCase("white");
         assertEquals("player", white ? game.whiteUsername() : game.blackUsername());
@@ -38,7 +38,7 @@ class ConsolePlayTests extends ConsoleTestSupport {
         facade.joinGame(host.authToken(), "WHITE", id);
         facade.joinGame(host.authToken(), "BLACK", id);
         var before = storage.getGame(id);
-        String output = plain(run(facade, REGISTER + "observe\n1\nhelp\nback\nquit\n"));
+        String output = plain(run(facade, REGISTER + "observe\n1\nhelp\ndisconnect\nquit\n"));
         assertEquals(before, storage.getGame(id));
         assertTrue(output.contains("Observing the game."));
         assertTrue(output.contains("    a  b  c  d  e  f  g  h"));
@@ -121,8 +121,8 @@ class ConsolePlayTests extends ConsoleTestSupport {
 
     @Test
     void emptyListAvoidsSelectionAndOwnSeatCanReconnectBeforeChoosingAnotherColor() throws Exception {
-        String output = run(facade, REGISTER + "play\ncreate\nPractice\nplay\n1\nwhite\nback\n"
-                + "play\n1\nwhite\nback\nplay\n1\nblack\nquit\n");
+        String output = run(facade, REGISTER + "play\ncreate\nPractice\nplay\n1\nwhite\ndisconnect\n"
+                + "play\n1\nwhite\ndisconnect\nplay\n1\nblack\nquit\n");
         assertTrue(output.contains("No games yet."));
         assertFalse(output.contains("That seat is already taken."));
         assertTrue(output.contains("Joined as black."));

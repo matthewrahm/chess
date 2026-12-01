@@ -33,7 +33,7 @@ class LiveConsoleTests extends LiveGameFixture {
             int mark = console.mark();
             console.send("redraw\n");
             console.awaitAfter(mark, board);
-            console.send("back\n");
+            console.send("disconnect\n");
             console.await("Returned to the lobby.");
             assertEquals("Alice", data.getGame(id).whiteUsername());
             assertEquals("Bob", data.getGame(id).blackUsername());
@@ -122,7 +122,7 @@ class LiveConsoleTests extends LiveGameFixture {
                 sender.send(new UserGameCommand(UserGameCommand.CommandType.CONNECT, "control-token", id));
                 console.await("Other [2J name");
                 assertFalse(console.text().contains("\u001b[2J"));
-                console.send("back\n");
+                console.send("disconnect\n");
                 console.await("Returned to the lobby.");
                 int mark = console.mark();
                 sender.send(new UserGameCommand(UserGameCommand.CommandType.LEAVE, "control-token", id));

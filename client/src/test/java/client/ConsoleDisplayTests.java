@@ -14,7 +14,7 @@ class ConsoleDisplayTests extends ConsoleTestSupport {
             facade.register(username, "secret", "p@example.com");
         }
         String commands = (register ? "register\n" : "login\n") + username + "\nsecret\n"
-                + (register ? "p@example.com\n" : "") + "create\nPractice\nplay\n1\nwhite\nback\nlist\nlogout\nquit\n";
+                + (register ? "p@example.com\n" : "") + "create\nPractice\nplay\n1\nwhite\ndisconnect\nlist\nlogout\nquit\n";
         String output = run(facade, commands);
         assertTrue(output.contains("Signed in as Zoë [2J  王."));
         assertTrue(output.contains("White: Zoë [2J  王"));

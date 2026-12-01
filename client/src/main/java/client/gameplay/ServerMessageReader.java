@@ -22,11 +22,20 @@ final class ServerMessageReader {
                     string(json, "errorMessage");
                     yield gson.fromJson(json, ErrorMessage.class);
                 }
-                case NOTIFICATION -> new NotificationMessage(string(json, "message"));
+                case NOTIFICATION -> notification(json);
             };
         } catch (RuntimeException exception) {
             throw new IllegalArgumentException("The server sent an invalid game message.", exception);
         }
+    }
+
+    private NotificationMessage notification(JsonObject json) {
+        String message = string(json, "message");
+        var ended = json.get("gameOver");
+        if (ended != null && (!ended.isJsonPrimitive() || !ended.getAsJsonPrimitive().isBoolean())) {
+            throw new IllegalArgumentException("Invalid game-over flag");
+        }
+        return new NotificationMessage(message, ended != null && ended.getAsBoolean());
     }
 
     private LoadGameMessage readGame(JsonObject json) {

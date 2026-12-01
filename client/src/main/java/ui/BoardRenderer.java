@@ -6,6 +6,7 @@ import chess.ChessPiece;
 import chess.ChessPosition;
 
 import java.util.Objects;
+import java.util.Set;
 
 import static ui.EscapeSequences.*;
 
@@ -14,6 +15,10 @@ public class BoardRenderer {
     private static final String RESET = RESET_BG_COLOR + RESET_TEXT_COLOR;
 
     public String render(ChessBoard board, TeamColor perspective) {
+        return render(board, perspective, null, Set.of());
+    }
+
+    public String render(ChessBoard board, TeamColor perspective, ChessPosition selected, Set<ChessPosition> destinations) {
         Objects.requireNonNull(board);
         Objects.requireNonNull(perspective);
         var text = new StringBuilder();
@@ -24,13 +29,24 @@ public class BoardRenderer {
             text.append(" ").append(row).append(" ");
             for (int offset = 0; offset < 8; offset++) {
                 int column = perspective == TeamColor.WHITE ? offset + 1 : 8 - offset;
-                text.append((row + column) % 2 == 1 ? SET_BG_COLOR_WHITE : SET_BG_COLOR_LIGHT_GREY);
+                var position = new ChessPosition(row, column);
+                text.append(background(position, selected, destinations));
                 text.append(SET_TEXT_COLOR_BLACK).append(" ");
                 text.append(symbol(board.getPiece(new ChessPosition(row, column)))).append(" ");
             }
             text.append(RESET).append(" ").append(row).append(" \n");
         }
         return text.append(border).toString();
+    }
+
+    private String background(ChessPosition position, ChessPosition selected, Set<ChessPosition> destinations) {
+        if (position.equals(selected)) {
+            return SET_BG_COLOR_YELLOW;
+        }
+        if (destinations.contains(position)) {
+            return SET_BG_COLOR_GREEN;
+        }
+        return (position.getRow() + position.getColumn()) % 2 == 1 ? SET_BG_COLOR_WHITE : SET_BG_COLOR_LIGHT_GREY;
     }
 
     private String border(TeamColor perspective) {

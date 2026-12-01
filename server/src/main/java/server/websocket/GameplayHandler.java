@@ -53,7 +53,7 @@ public final class GameplayHandler {
     private void resign(String username, UserGameCommand command) throws GameplayException, DataAccessException {
         var result = service.resign(command, username);
         connections.broadcast(result.game().gameID(), null,
-                new NotificationMessage(result.username() + " resigned. Game over."));
+                new NotificationMessage(result.username() + " resigned. Game over.", true));
     }
 
     private void leave(String id, String username, UserGameCommand command)
@@ -62,6 +62,9 @@ public final class GameplayHandler {
         connections.unsubscribe(id);
         connections.broadcast(result.game().gameID(), id,
                 new NotificationMessage(result.username() + " left the game."));
+        if (command instanceof websocket.commands.LeaveCommand) {
+            connections.finishDeparture(id);
+        }
     }
 
     private void makeMove(String id, String username, MakeMoveCommand command)

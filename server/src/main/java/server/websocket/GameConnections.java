@@ -28,6 +28,13 @@ final class GameConnections {
         subscriptions.remove(id);
     }
 
+    synchronized void finishDeparture(String id) {
+        var connection = connections.get(id);
+        if (connection != null) {
+            connection.closeAfterWrites(websocket.commands.LeaveCommand.CLOSE_REASON);
+        }
+    }
+
     synchronized boolean subscribe(String id, String username, int gameID) throws GameplayException {
         var connection = connections.get(id);
         if (connection == null || !connection.isOpen()) {

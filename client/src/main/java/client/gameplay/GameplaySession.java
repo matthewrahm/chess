@@ -8,6 +8,8 @@ import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.ServerMessage;
+import websocket.messages.NotificationMessage;
+import websocket.commands.LeaveCommand;
 
 import java.util.Objects;
 
@@ -40,6 +42,7 @@ public final class GameplaySession implements AutoCloseable {
     private final Role role;
     private final Listener listener;
     private final GameplayTransport.Factory factory;
+    private final GameplayRequests requests = new GameplayRequests();
     private GameplayTransport transport;
     private Status status = Status.DISCONNECTED;
     private ChessGame game;
@@ -106,6 +109,39 @@ public final class GameplaySession implements AutoCloseable {
         }
     }
 
+    public void leave() throws ServerException {
+        confirmedAction(UserGameCommand.CommandType.LEAVE);
+    }
+
+    public void resign() throws ServerException {
+        confirmedAction(UserGameCommand.CommandType.RESIGN);
+    }
+
+    private void confirmedAction(UserGameCommand.CommandType type) throws ServerException {
+        GameplayTransport connection;
+        java.util.concurrent.CompletableFuture<Void> confirmation;
+        synchronized (this) {
+            if (status != Status.ACTIVE) {
+                throw new ServerException("Not connected to the game. Type reconnect first.");
+            }
+            if (type == UserGameCommand.CommandType.RESIGN && (role == Role.OBSERVER || game.isGameOver())) {
+                throw new ServerException(role == Role.OBSERVER ? "Observers cannot resign." : "The game is over.");
+            }
+            connection = transport;
+            confirmation = requests.begin(type);
+        }
+        try {
+            connection.send(type == UserGameCommand.CommandType.LEAVE
+                    ? new LeaveCommand(authToken, gameID) : new UserGameCommand(type, authToken, gameID));
+            requests.await(confirmation);
+        } finally {
+            if (!confirmation.isDone()) {
+                disconnect();
+            }
+            requests.finish(confirmation);
+        }
+    }
+
     /** HTTP join is the caller's responsibility for players; observers connect directly. */
     public void connect() throws ServerException {
         long attempt;
@@ -141,6 +177,7 @@ public final class GameplaySession implements AutoCloseable {
         }
         generation++;
         status = Status.DISCONNECTED;
+        requests.fail(reason);
         if (transport != null) {
             transport.close();
             transport = null;
@@ -157,6 +194,7 @@ public final class GameplaySession implements AutoCloseable {
     public synchronized void close() {
         generation++;
         status = Status.CLOSED;
+        requests.fail("Game session closed.");
         if (transport != null) {
             transport.close();
             transport = null;
@@ -181,7 +219,12 @@ public final class GameplaySession implements AutoCloseable {
                     revision++;
                     status = Status.ACTIVE;
                 }
+                if (message instanceof NotificationMessage notice && notice.isGameOver() && game != null) {
+                    game.endGame();
+                    revision++;
+                }
                 listener.onMessage(snapshot(), message);
+                requests.message(message);
                 if (message instanceof ErrorMessage && status == Status.CONNECTING) {
                     disconnected(attempt, "Unable to join the live game. Please reconnect after correcting the error.");
                 }
@@ -191,6 +234,20 @@ public final class GameplaySession implements AutoCloseable {
         @Override
         public void onDisconnect(String reason) {
             disconnected(attempt, reason);
+        }
+
+        @Override
+        public void onLeaveConfirmed() {
+            synchronized (GameplaySession.this) {
+                if (attempt != generation) {
+                    return;
+                }
+                status = Status.CLOSED;
+                generation++;
+                transport = null;
+                listener.onDisconnect(snapshot(), "Left the game.");
+                requests.left();
+            }
         }
     }
 }
