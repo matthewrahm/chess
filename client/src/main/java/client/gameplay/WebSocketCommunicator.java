@@ -3,6 +3,7 @@ package client.gameplay;
 import client.ServerException;
 import com.google.gson.Gson;
 import websocket.commands.UserGameCommand;
+import websocket.commands.LeaveCommand;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -142,7 +143,7 @@ public final class WebSocketCommunicator implements GameplayTransport {
 
         @Override
         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
-            if (statusCode == WebSocket.NORMAL_CLOSURE && websocket.commands.LeaveCommand.CLOSE_REASON.equals(reason)) {
+            if (statusCode == WebSocket.NORMAL_CLOSURE && LeaveCommand.CLOSE_REASON.equals(reason)) {
                 if (release()) {
                     listener.onLeaveConfirmed();
                 }

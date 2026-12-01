@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import org.eclipse.jetty.websocket.api.Session;
 import service.GameplayException;
 import websocket.messages.ServerMessage;
+import websocket.commands.LeaveCommand;
 
 import java.util.HashMap;
 import java.util.List;
@@ -31,7 +32,7 @@ final class GameConnections {
     synchronized void finishDeparture(String id) {
         var connection = connections.get(id);
         if (connection != null) {
-            connection.closeAfterWrites(websocket.commands.LeaveCommand.CLOSE_REASON);
+            connection.closeAfterWrites(LeaveCommand.CLOSE_REASON);
         }
     }
 

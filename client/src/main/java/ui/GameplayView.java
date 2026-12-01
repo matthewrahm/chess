@@ -11,6 +11,7 @@ import websocket.messages.ServerMessage;
 
 import java.io.PrintStream;
 import java.util.Locale;
+import java.util.HashSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -127,7 +128,7 @@ final class GameplayView implements GameplaySession.Listener, AutoCloseable {
         output.println(game.isGameOver() ? "Game over." : "Turn: " + game.getTeamTurn().name().toLowerCase(Locale.ROOT) + ".");
         var square = selected;
         var moves = square == null ? null : game.validMoves(square);
-        var destinations = new java.util.HashSet<ChessPosition>();
+        var destinations = new HashSet<ChessPosition>();
         if (moves != null) {
             moves.forEach(move -> destinations.add(move.getEndPosition()));
             output.println("Yellow: selected piece. Green: legal destinations (local only).");

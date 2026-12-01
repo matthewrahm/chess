@@ -53,8 +53,11 @@ class LiveConsoleTests extends LiveGameFixture {
                 black.await("Turn: black.");
                 observer.await("Turn: black.");
                 var game = data.getGame(id).game();
-                assertTrue(white.text().contains(new BoardRenderer().render(game.getBoard(), ChessGame.TeamColor.WHITE)));
-                assertTrue(black.text().contains(new BoardRenderer().render(game.getBoard(), ChessGame.TeamColor.BLACK)));
+                // The turn label precedes the board; wait for the complete rendering on each socket thread.
+                String whiteBoard = new BoardRenderer().render(game.getBoard(), ChessGame.TeamColor.WHITE);
+                white.await(whiteBoard);
+                black.await(new BoardRenderer().render(game.getBoard(), ChessGame.TeamColor.BLACK));
+                observer.await(whiteBoard);
                 observer.await("Alice moved");
             }
         }
@@ -114,7 +117,7 @@ class LiveConsoleTests extends LiveGameFixture {
     }
 
     @Test
-    void sanitizesRemoteNoticesAndNoOldGameOutputAppearsAfterBack() throws Exception {
+    void sanitizesRemoteNoticesAndNoOldGameOutputAppearsAfterDisconnect() throws Exception {
         try (var console = open("observer")) {
             console.await("[BOARD] >>>");
             data.createAuth(new model.AuthData("control-token", "Other\u001b[2J\nname"));

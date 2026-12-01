@@ -1,13 +1,15 @@
 # Phase 6: live gameplay plan
 
 Planning baseline: November 17, 2026, `main` at `4396ff4`.
-Milestones 1–13 are implemented: protocol, durable snapshots, the validated
+Milestones 1–14 are implemented: protocol, durable snapshots, the validated
 WebSocket endpoint, player/observer connections, validated saved moves, and
 check/checkmate/stalemate notifications with durable game completion, leaving,
 and resignation. Official WebSocket pass-offs and the client connection/session
 foundation are implemented. The console loads live boards and can reconnect.
 Move/promotion input, local highlighting, confirmed resignation, and explicit leave
-are implemented. Final packaged rehearsal and quality verification remain for milestone 14.
+are implemented. Packaged rehearsal, whole-production quality review, and local
+verification are complete. Course grading and TA acceptance remain external steps;
+see [the pass-off guide](phase6-passoff.md).
 
 ## Sources and starting point
 
@@ -100,7 +102,10 @@ Observers may connect, highlight locally, and leave; they cannot move or resign.
 
 `LOAD_GAME` contains `game` (implemented type: `ChessGame`), `ERROR` contains
 `errorMessage` beginning with `Error:`, and `NOTIFICATION` contains `message`.
-Only the appropriate payload field is present. Invalid actions send an error to
+Resignation adds the optional boolean `gameOver` to its existing notification.
+`LeaveCommand` optionally requests a saved-departure socket close (details below);
+the supplied base command behavior and JSON message counts are unchanged.
+Invalid actions send an error to
 the requester only, with no mutation or broadcasts. Preserve the expected message
 counts; do not invent extra acknowledgement messages.
 
@@ -139,7 +144,7 @@ dates are work targets, not automatically scheduled sessions.
 | 4 / Nov 20 | 7–8: leaving and resignation |
 | 5 / Nov 24 | 9–10: official integration tests and client transport |
 | 6 / Nov 28 | 11–12: live board and move/promotion input |
-| 7 / Dec 1 | 13–14: gameplay commands and final verification |
+| 7 / Nov 30 (completed early) | 13–14: gameplay commands and final verification |
 
 Target December 2–3 for remaining fixes, grading, and the TA demonstration.
 Fourteen is the planned milestone count; necessary follow-up fixes may add commits.
@@ -159,7 +164,7 @@ Fourteen is the planned milestone count; necessary follow-up fixes may add commi
 | 11 | **Complete Nov 28:** play/observe use saved live boards, redraws and notices arrive while waiting for input, both perspectives work, and reconnect handles dropped/failed/timed-out connections without another seat claim. |
 | 12 | **Complete Nov 28:** algebraic move input, all four promotions, cancellation/EOF, role/turn checks, server-validated moves, and stale-input detection during asynchronous updates. |
 | 13 | **Complete Nov 30:** local highlighting for either team and observers, confirmed resign, saved departure before lobby transition, help, and failed-save retry tests. |
-| 14 | Extend packaged rehearsal, review all graded source, fix remaining defects, and write the Phase 6 pass-off guide. |
+| 14 | **Complete Nov 30:** simultaneous packaged-client rehearsal, confirmation/rotation regressions, whole-source quality review, test wait fix, and Phase 6 pass-off guide. |
 
 Milestone 9 may temporarily expose failures; resolve them before declaring that
 milestone complete. Do not disable or rewrite official tests to obtain a pass.
@@ -187,7 +192,7 @@ The current course links named "checklist" and "common problems" point to
 anchors absent from the current tips file. Use the gameplay rubric and the
 available Phase 6 checklist, and recheck those links before pass-off.
 
-**Next concrete step:** milestone 14: rehearse packaged clients and finish the quality/rubric review. A TA appointment has not been scheduled.
+**Next concrete step:** submit the pushed revision to the course grader when authorized, inspect its feedback, and arrange the TA demonstration. No remote Phase 6 grade or TA acceptance has been recorded.
 
 ## November 20 verification
 
@@ -386,3 +391,59 @@ All four Phase 6 starter Java files still match current starter revision
 `ef1910bf7960de637c6f65373f21c29af4ebf35b`. Official tests were not modified.
 This completes 13 of 14 milestones on `main`; packaged rehearsal, final quality
 review, remote grading, and TA acceptance are still separate outstanding checks.
+
+
+## November 30: final verification
+
+Milestone 14 completes the planned implementation on `main`: **14 commits across
+seven actual workdays, November 17–30**. The final source includes nine additional
+confirmation/parsing/rotation cases and a corrected custom console wait. Official
+sources remain unchanged and match the current starter and public-grader revisions
+recorded above; both grader test files were compared byte-for-byte as well.
+
+| Check | Result / evidence |
+| --- | --- |
+| Full disposable-database build | **942 passed**, zero failures/errors/skips; `/tmp/chess-phase6/nov30-final-verified` |
+| Official WebSocket cases | **18/18** in the full suite and independent public JUnit runner; `/tmp/chess-phase6/nov30-final` |
+| SQL line coverage | **166/171 (97.08%)**, retained 80% gate passes |
+| ServerFacade line coverage | **92/92 (100%)**, retained 80% gate passes |
+| Production Checkstyle | Pass; `/tmp/chess-phase6/nov30-final-quality.log` |
+| Packaged lobby | Pass; `/tmp/chess-phase6/nov30-packaged-lobby` |
+| Final packaged gameplay | Pass with clean server logs; `/tmp/chess-phase6/nov30-final-packaged` |
+| Real terminal check | Both orientations, highlight positions/colors, hidden password entry, live move, partial command across an update, resignation, leave and clean exits checked |
+| Remote grading / TA | **Not performed**; local checks do not establish the awarded grade |
+
+The initial final-suite run had one custom `LiveConsoleTests` timing failure:
+it waited for the turn label then inspected the board before rendering finished.
+The test now waits for the complete expected board on all three clients. No
+production change or official-test modification was needed. That failed run is
+retained at `/tmp/chess-phase6/nov30-final-suite`; its missing client coverage
+report resulted from Maven stopping at the test failure before the report goal.
+The corrected full run produced both coverage reports and passed. No test-version
+or package-discovery warnings remain unexplained in these runs.
+
+The packaged rehearsal covers both players and an observer, all commands, invalid
+moves and roles, all four promotion choices for both colors, check, checkmate,
+stalemate, cancelled/confirmed resignation, leave/rejoin, server restart recovery,
+and persisted game-over rejection. Fixtures are restricted to rehearsal-owned
+catalogs, never production endpoints. All temporary SQL resources were removed.
+
+Reviewed **all 83 production Java files**, including earlier phases, against each
+quality category: naming (clear domain names and consistent Java conventions),
+decomposition (separate rule/storage/service/transport/session/UI responsibilities,
+shared move helpers and square parser), readability (formatting, comments, error
+paths, dead code), and package structure (the existing three modules and focused
+packages). Cleaned up inline qualified names, duplicate pending-request cleanup,
+one redundant position allocation, and an unused private escape constant. No
+numeric size limits or predicted rubric deductions were assumed. Maven build
+configuration was inspected: coverage is gated in `verify`; Checkstyle and the
+public standalone runner are separate checks. The standalone runner packages with
+Maven tests skipped, so both it and the full suite were run independently.
+
+The terminal reader preserves partially entered input across a notification but
+does not re-echo those characters after redrawing the prompt. This confirmed visual
+limitation and normal recovery commands are documented in the pass-off guide.
+Current README instructions now describe live gameplay; the old Phase 5 guide is
+marked historical. The December 4 deadline remains on the current course schedule.
+Next: course grader submission/feedback and TA demonstration; no further planned
+implementation milestone remains.

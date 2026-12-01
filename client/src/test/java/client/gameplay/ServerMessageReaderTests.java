@@ -15,6 +15,16 @@ class ServerMessageReaderTests {
     private final ServerMessageReader reader = new ServerMessageReader();
 
     @Test
+    void gameOverNotificationRequiresAnExplicitBoolean() {
+        String base = "{\"serverMessageType\":\"NOTIFICATION\",\"message\":\"Resigned\"";
+        var ended = assertInstanceOf(NotificationMessage.class, reader.read(base + ",\"gameOver\":true}"));
+        assertTrue(ended.isGameOver());
+        for (String value : new String[]{"\"true\"", "null", "1", "{}"}) {
+            assertThrows(IllegalArgumentException.class, () -> reader.read(base + ",\"gameOver\":" + value + "}"));
+        }
+    }
+
+    @Test
     void decodesTypedPayloadsWithoutAddingAnotherErrorPrefix() {
         var gson = new Gson();
         var game = new ChessGame();

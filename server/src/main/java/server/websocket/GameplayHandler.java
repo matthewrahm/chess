@@ -6,6 +6,7 @@ import io.javalin.websocket.WsMessageContext;
 import service.GameplayException;
 import service.GameplayService;
 import websocket.commands.UserGameCommand;
+import websocket.commands.LeaveCommand;
 import websocket.commands.MakeMoveCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -62,7 +63,7 @@ public final class GameplayHandler {
         connections.unsubscribe(id);
         connections.broadcast(result.game().gameID(), id,
                 new NotificationMessage(result.username() + " left the game."));
-        if (command instanceof websocket.commands.LeaveCommand) {
+        if (command instanceof LeaveCommand) {
             connections.finishDeparture(id);
         }
     }

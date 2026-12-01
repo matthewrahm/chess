@@ -14,6 +14,29 @@ import static ui.EscapeSequences.*;
 class BoardRendererTests {
     private final BoardRenderer renderer = new BoardRenderer();
 
+    @ParameterizedTest
+    @EnumSource(TeamColor.class)
+    void highlightsStayOnAbsoluteSquaresWhenTheBoardRotates(TeamColor color) {
+        var board = new ChessBoard();
+        board.resetBoard();
+        var before = board.copy();
+        var selected = new ChessPosition(7, 5);
+        var destinations = java.util.Set.of(new ChessPosition(6, 5), new ChessPosition(5, 5));
+        var lines = renderer.render(board, color, selected, destinations).lines().toList();
+        int column = color == TeamColor.WHITE ? 4 : 3;
+        for (int row = 1; row <= 8; row++) {
+            String line = lines.get(color == TeamColor.WHITE ? 9 - row : row);
+            var cells = line.split("\\x1B\\[48;5;");
+            assertEquals(9, cells.length);
+            for (int offset = 0; offset < 8; offset++) {
+                String cell = cells[offset + 1];
+                assertEquals(row == 7 && offset == column, cell.startsWith("226m"));
+                assertEquals((row == 5 || row == 6) && offset == column, cell.startsWith("46m"));
+            }
+        }
+        assertEquals(before, board);
+    }
+
     @Test
     void whitePerspectiveHasA1AtBottomLeftAndQueensOnDFile() {
         var board = new ChessBoard();

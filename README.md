@@ -59,21 +59,28 @@ Use `play` to display a fresh game list, choose its number, and select `white` o
 `black`. Use `observe` to choose a game and view it from White's perspective
 without taking a seat. Enter `cancel` at either selection prompt to return.
 
-The board shows the initial position with uppercase White pieces and lowercase
-Black pieces. Its orientation follows your chosen color. On the board screen,
-use `redraw` to display it again or `back` to return to the lobby while keeping
-your seat. `help`, `logout`, and `quit` are also available. Expired sessions return
-you to the login prompt. Live game updates and moves belong to Phase 6.
+The board loads the saved live position with uppercase White pieces and lowercase
+Black pieces, oriented to your chosen color. `move` prompts for absolute from/to
+squares (such as e2 and e4), then a promotion choice when needed. All participants
+receive updated boards automatically. Use `highlight` for any piece's legal
+moves, `redraw`, `resign` with confirmation, or `leave` to release your seat and
+return to the lobby. `disconnect` retains the seat; `reconnect` reloads after a
+connection loss. `help`, `logout`, and `quit` are also available.
 
-## Packaged Phase 5 rehearsal
+## Phase 6 verification and demonstration
 
-See the [Phase 5 pass-off guide](docs/phase5-passoff.md) for the latest verification
-results, demonstration sequence, and remaining submission steps.
+See the [Phase 6 pass-off guide](docs/phase6-passoff.md) for the current checks,
+manual demonstration, protocol notes, and remaining course grading/TA steps.
+The [Phase 6 plan](docs/phase6-plan.md) records the 14 implementation milestones.
 
-After building both JARs, run the client/server rehearsal with Java 21:
+With Java 21, run the full suite in disposable storage, then build both JARs and
+rehearse the lobby and concurrent gameplay:
 
 ```sh
+python3 scripts/verify_tests.py --phase 6 --output /tmp/chess-full-verification
+mvn -DskipTests package
 python3 scripts/verify_packaged_client.py --output /tmp/chess-client-rehearsal
+python3 scripts/verify_packaged_gameplay.py --output /tmp/chess-gameplay-rehearsal
 ```
 
 Use a new output directory for each run, keep MySQL running, and leave port 8080
@@ -83,7 +90,9 @@ and runs the actual client JAR through registration, creation, listing, both pla
 colors, observation, logout, and login. It also checks invalid input, occupied
 seats, server restart persistence, an offline server, and invalid startup arguments.
 
-Client transcripts are saved in the output directory. The temporary server,
+The gameplay rehearsal adds three simultaneous clients, all promotions,
+check/checkmate/stalemate, resignation, departure, and saved-state recovery.
+Client transcripts and gameplay server logs are saved in the output directory. The temporary server,
 database, and copied JAR are cleaned up; development data and configuration are
 unchanged. Optional `--client-jar`, `--server-jar`, and `--config` arguments select
 other local inputs. This rehearsal supplements unit tests and visual checks; it

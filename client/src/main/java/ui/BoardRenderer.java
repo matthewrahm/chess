@@ -32,7 +32,7 @@ public class BoardRenderer {
                 var position = new ChessPosition(row, column);
                 text.append(background(position, selected, destinations));
                 text.append(SET_TEXT_COLOR_BLACK).append(" ");
-                text.append(symbol(board.getPiece(new ChessPosition(row, column)))).append(" ");
+                text.append(symbol(board.getPiece(position))).append(" ");
             }
             text.append(RESET).append(" ").append(row).append(" \n");
         }

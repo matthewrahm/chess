@@ -67,13 +67,13 @@ def verify_players(client):
     request('DELETE', '/db')
     white = client.run('white', registration('white') +
                        'create\nPractice\nlist\nplay\nabc\nplay\n1\ngreen\n'
-                       'play\n1\nwhite\nredraw\nback\nlogout\nquit\n')
+                       'play\n1\nwhite\nredraw\ndisconnect\nlogout\nquit\n')
     require(white, 'Game created.', '1. Practice | White: (open) | Black: (open)',
             'Please enter a listed game number.', 'Please choose white or black.',
             'Joined as white.', 'Returned to the lobby.', 'Signed out.', 'Goodbye!')
     board(white, 'WHITE', count=2)
     black = client.run('black', registration('black') +
-                       'play\n1\nwhite\nplay\n1\nblack\nback\nlist\nlogout\nquit\n')
+                       'play\n1\nwhite\nplay\n1\nblack\ndisconnect\nlist\nlogout\nquit\n')
     require(black, 'That seat is already taken.', 'Joined as black.',
             '1. Practice | White: white | Black: black', 'Signed out.', 'Goodbye!')
     board(black, 'BLACK')
@@ -89,9 +89,9 @@ def verify_players(client):
 
 def verify_observer(client, token, expected):
     observer = client.run('observer', registration('observer') +
-                          'observe\n1\nback\nlogout\nlogin\nobserver\nincorrect\n' +
-                          login('observer') + 'observe\n1\nback\nlogout\nquit\n')
-    require(observer, 'Observing the initial position.', 'Incorrect username or password.',
+                          'observe\n1\ndisconnect\nlogout\nlogin\nobserver\nincorrect\n' +
+                          login('observer') + 'observe\n1\ndisconnect\nlogout\nquit\n')
+    require(observer, 'Observing the game.', 'Incorrect username or password.',
             'Signed in as observer.', 'Goodbye!')
     assert 'Joined as' not in observer, 'Observation must not join a seat'
     board(observer, 'WHITE', count=2)
@@ -101,7 +101,7 @@ def verify_observer(client, token, expected):
 def verify_restart_and_outage(server, client, token, expected):
     server.restart()
     assert request('GET', '/game', token=token) == expected, 'Game or session did not survive restart'
-    restored = client.run('after-restart', login('white') + 'list\nobserve\n1\nback\nlogout\nquit\n')
+    restored = client.run('after-restart', login('white') + 'list\nobserve\n1\ndisconnect\nlogout\nquit\n')
     require(restored, 'Signed in as white.', '1. Practice | White: white | Black: black', 'Signed out.')
     board(restored, 'WHITE')
     server.stop()

@@ -1,5 +1,8 @@
 # Phase 5 pass-off
 
+Historical Phase 5 snapshot. For the current application and commands, use the
+[Phase 6 guide](phase6-passoff.md); `disconnect` now replaces the old `back` command.
+
 Phase 5 pregame functionality is implemented and locally verified as of November
 11, 2026. Remote Phase 5 grading and the TA demonstration are still pending.
 Live moves and WebSocket updates are Phase 6 work.

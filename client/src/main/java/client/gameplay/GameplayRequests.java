@@ -61,8 +61,6 @@ final class GameplayRequests {
             throw new ServerException("No confirmation received. Reconnect to check the saved state.", exception);
         } catch (ExecutionException exception) {
             throw new ServerException(exception.getCause().getMessage(), exception.getCause());
-        } finally {
-            finish(result);
         }
     }
 

@@ -12,6 +12,7 @@ import websocket.messages.NotificationMessage;
 import websocket.commands.LeaveCommand;
 
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 /** Tracks one game's live state; reconnects invalidate callbacks from older sockets. */
 public final class GameplaySession implements AutoCloseable {
@@ -119,7 +120,7 @@ public final class GameplaySession implements AutoCloseable {
 
     private void confirmedAction(UserGameCommand.CommandType type) throws ServerException {
         GameplayTransport connection;
-        java.util.concurrent.CompletableFuture<Void> confirmation;
+        CompletableFuture<Void> confirmation;
         synchronized (this) {
             if (status != Status.ACTIVE) {
                 throw new ServerException("Not connected to the game. Type reconnect first.");
