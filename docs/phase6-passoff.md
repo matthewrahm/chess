@@ -2,7 +2,7 @@
 
 Implementation and local verification are complete on `main`. Course grading and
 the TA demonstration are separate remaining steps. The current
-[course schedule](https://github.com/softwareconstruction240/softwareconstruction/blob/632ef8237e7c860aa5a4037958769ebd3435441a/schedule/schedule.md)
+[course schedule](https://github.com/softwareconstruction240/softwareconstruction/blob/fdf99424d3ba4f4322cfbe65102f1a8369c136e9/schedule/schedule.md)
 lists **December 4, 2026**; no section-specific LMS cutoff has been checked.
 
 ## Start the application
@@ -85,18 +85,18 @@ separate public-runner check: it packages with tests skipped, then runs only the
 
 ## Rubric review and evidence
 
-The current [gameplay rubric](https://github.com/softwareconstruction240/softwareconstruction/blob/632ef8237e7c860aa5a4037958769ebd3435441a/chess/6-gameplay/gameplay.md)
-and [quality rubric](https://github.com/softwareconstruction240/softwareconstruction/blob/632ef8237e7c860aa5a4037958769ebd3435441a/instruction/code-quality-rubric/code-quality-rubric.md)
-were inspected November 30. See [the plan's final verification](phase6-plan.md#november-30-final-verification)
-for exact test counts, coverage, revisions, report locations, and commit history.
+The current [gameplay rubric](https://github.com/softwareconstruction240/softwareconstruction/blob/fdf99424d3ba4f4322cfbe65102f1a8369c136e9/chess/6-gameplay/gameplay.md)
+and [quality rubric](https://github.com/softwareconstruction240/softwareconstruction/blob/fdf99424d3ba4f4322cfbe65102f1a8369c136e9/instruction/code-quality-rubric/code-quality-rubric.md)
+were rechecked December 3. See [the current sanity audit](phase6-plan.md#december-3-sanity-audit)
+for test counts, coverage, source revisions, report locations, and commit history.
 
 | Category | Local evidence | Remaining external check |
 | --- | --- | --- |
-| Git history prerequisite | 14 meaningful Phase 6 milestones across Nov 17, 18, 19, 20, 24, 28, 30 | Deployed grader history validation |
-| Automated pass-offs (50) | Full suite plus independent public runner; unchanged official WebSocket tests | Course auto-grader result |
+| Git history prerequisite | 14 implementation milestones across seven days, plus the Dec 3 verification commit | Deployed grader history validation |
+| Automated pass-offs (50) | 942 full-suite tests and 18/18 independent public-runner cases; official sources verified | Course auto-grader result |
 | Functionality (75, all-or-nothing) | Three-client JAR rehearsal and terminal check of the required commands and game completion | TA demonstration/acceptance |
-| Quality (30) | All production Java reviewed; course Checkstyle passes | Course quality grade |
-| Coverage (retained regression gates) | SQL and ServerFacade gates checked separately | Not a separate Phase 6 coverage category in the inspected grader |
+| Quality (30) | All 83 production Java files reviewed again; course Checkstyle passes | Course quality grade |
+| Coverage (retained regression gates) | SQL 166/171 (97.08%); ServerFacade 92/92 (100%); both 80% gates pass | Not a separate Phase 6 coverage category in the inspected grader |
 
 The quality review included previous-phase production code: chess rules and move
 calculators; shared models/requests/results/protocol; SQL/memory storage; HTTP

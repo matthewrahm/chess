@@ -447,3 +447,65 @@ Current README instructions now describe live gameplay; the old Phase 5 guide is
 marked historical. The December 4 deadline remains on the current course schedule.
 Next: course grader submission/feedback and TA demonstration; no further planned
 implementation milestone remains.
+
+## December 3 sanity audit
+
+Rechecked `main` at `9d59753` against current course instructions and all four
+quality categories. No production defect requiring a change was found. This
+follow-up commit records fresh verification; the 14 implementation milestones
+remain complete, with this audit adding an eighth workday.
+
+### Authoritative source checks
+
+- Course requirements, TA checklist, and quality rubric:
+  `fdf99424d3ba4f4322cfbe65102f1a8369c136e9`. Rubric remains 50 automated,
+  75 functionality (all-or-nothing), and 30 quality points, with at least
+  12 distributed commits as a prerequisite.
+- Current starter: `d3ffc6639e2d78d0e88b3fe899936b995d8614e1`. All **23** active
+  supplied pass-off Java files match their latest applicable official variants.
+  The supplied `UserGameCommand` and `ServerMessage` also match exactly.
+- Current public grader: `f9df2ff78d141fcd2b197b8d816b17d605deafe9`. Both
+  Phase 6 test/helper files match it byte-for-byte. The downloaded Checkstyle,
+  JUnit, and JaCoCo JARs were checked against that revision's Git blob hashes.
+- Source comparison details: `/tmp/chess-phase6/dec3-audit/source-check.txt` and
+  `all-passoff-source-check.json` in the same directory. Official tests were not
+  edited, replaced, disabled, or removed. Student tests remain separate.
+
+### Current checks
+
+| Category | December 3 result | Evidence |
+| --- | --- | --- |
+| Functional suite | 942 passed; no failures, errors, or skips | `/tmp/chess-phase6/dec3-full` |
+| Official public runner | 18/18 WebSocket cases passed independently | `/tmp/chess-phase6/dec3-grader` |
+| Quality tool | Course Checkstyle passed on all 83 production files | `/tmp/chess-phase6/dec3-quality.log` |
+| SQL coverage | 166/171 lines, 97.08%; 80% gate passed | `dec3-full/jacoco` |
+| Facade coverage | 92/92 lines, 100%; 80% gate passed | `dec3-full/client-jacoco` |
+| Packaging | Both executable JARs built successfully | `/tmp/chess-phase6/dec3-package.log` |
+| Lobby behavior | Authentication, listing, seats, perspectives, observation, outages, persistence passed | `/tmp/chess-phase6/dec3-lobby` |
+| Live gameplay | Three clients, commands, invalid actions, promotions, terminal states, departure, and restart recovery passed | `/tmp/chess-phase6/dec3-gameplay` |
+| Remote grade / TA | Not run; no awarded grade established | Course grader and TA remain next steps |
+
+The production review included previous phases: all 37 shared, 28 server, and
+18 client files. Naming follows domain responsibilities; service, persistence,
+protocol, transport, session, input, and rendering responsibilities remain
+separated. Shared helpers avoid duplicated move/parsing logic. Formatting,
+comments, resource cleanup, dead code, and package organization were reviewed.
+No unsupported numeric method-size limit or predicted deduction was used.
+
+The POMs still enforce SQL and facade coverage in Maven `verify`; Checkstyle
+and the independent public runner are separate checks. The latter skips Maven
+tests during packaging, so it supplements the full-suite run. No source-version,
+package-discovery, or coverage warning was found. Java 26 emits a Gson warning
+about reflective writes to final chess fields in the standalone runner; this
+is a future-runtime compatibility warning, not a test failure or modified-test
+warning. Production compilation and the full suite use the required Java 21.
+
+All verification used disposable SQL catalogs; cleanup succeeded and development
+data/configuration were preserved. Packaged server logs are clean. The earlier
+November 30 terminal visual check remains historical; today's packaged console
+checks verified current output and asynchronous input, without repeating that
+manual terminal session. No interface changes were made.
+
+Next concrete step: submit the pushed revision to the course grader when
+authorized, inspect its actual feedback, and complete the TA demonstration.
+Local results support readiness but cannot guarantee a 100% grade.
